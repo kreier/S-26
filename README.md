@@ -1,16 +1,17 @@
 # S-26
 Recreate the Accounts Sheet to automate the creation.
 
-> **Status:** Static HTML MVP is ready (`index.html`, `styles.css`, `app.js`). Open `index.html` directly in any browser or host on GitHub Pages.
+> **Status:** 2-page static HTML recreation matching the `S-26-VT 9/25` layout (`index.html`, `styles.css`, `app.js`). Open `index.html` directly in any browser or host on GitHub Pages.
 
 ## Quick Start
 
 1. Open [index.html](index.html) in a browser (works offline with zero build step).
-2. Switch **Language** between `English` and `Tiếng Việt`.
+2. Switch **Language** between `Tiếng Việt` (default) and `English`.
 3. Select **Currency**: `VND` (0 decimals, no `.00`), `USD` (2 decimals), or `EUR` (2 decimals).
-4. Click **Load Sample** to try synthetic Vietnamese entries (also available in [examples/sample-vnd.json](examples/sample-vnd.json)), or enter your own.
-5. Use **Export JSON** / **Import JSON** to save and reload monthly records locally.
-6. Click **Print / Save PDF** to export an A4 sheet without browser toolbar clutter.
+4. Select **Primary Account** mode: `Tài khoản ngân hàng` (Bank Account) or `Hộp tiền mặt` (Cash Box).
+5. Click **Tải dữ liệu mẫu** / **Load Sample** to try synthetic Vietnamese entries (also available in [examples/sample-vnd.json](examples/sample-vnd.json)), or enter your own.
+6. Use **Export JSON** / **Import JSON** to save and reload monthly records locally.
+7. Click **In / Lưu PDF** / **Print / Save PDF** to export a clean 2-page A4 sheet.
 
 All entries are persisted locally in `localStorage` and never leave your device.
 
@@ -99,15 +100,19 @@ It is one of 312 `S26Value` fields. Note that `/DA (/TiRo 0 Tf 0 g)` paired with
 
 ## Implemented Approach
 
-This repository uses a **zero-build static HTML/CSS/JS web app** deployed via GitHub Pages:
+This repository uses a **zero-build static HTML/CSS/JS web app** deployed via GitHub Pages, implementing both pages of the `S-26-VT 9/25` layout:
 
-- Full UTF-8 Vietnamese rendering using modern system/open fonts (`Inter`, `Noto Sans`, `Segoe UI`, `system-ui`).
+- **Page 1 (`BẢNG KẾ TOÁN`):** `CÁC KHOẢN THU`, `TÀI KHOẢN CHÍNH`, and `TÀI KHOẢN PHỤ` (`+` / `−`) with dynamic rows (up to/beyond 39 rows) and auto-calculated `TỔNG CỘNG`.
+- **Page 2 (`Trang 2`):**
+  - `BẢNG ĐỐI CHIẾU SỐ DƯ TÀI KHOẢN CHÍNH` (`Tài khoản ngân hàng` lines 1–9 and `Hộp tiền mặt` lines 1–4).
+  - `TÓM TẮT BẢNG KẾ TOÁN` (beginning balance, Page 1 totals, ending balance, and `TỔNG QUỸ HIỆN CÓ VÀO CUỐI THÁNG`).
+  - `ĐỐI CHIẾU TÀI KHOẢN PHỤ` (lines 1–8).
+- Full UTF-8 Vietnamese rendering using modern system/open fonts (`Inter`, `Noto Sans`, `Noto Serif`, `Segoe UI`, `system-ui`).
 - Configurable decimal precision (`0` decimals for VND, `2` decimals for USD/EUR).
-- Automatic Cash & Bank ledger totals, closing balances, and reconciliation difference checks.
-- Local JSON import/export and `localStorage` autosave.
-- Clean A4 `@media print` stylesheet for reliable PDF export across Chrome, Edge, Safari, iOS, and Android.
+- Live reconciliation checks, local JSON import/export, and `localStorage` autosave.
+- Clean 2-page A4 `@media print` stylesheet for reliable PDF export across Chrome, Edge, Safari, iOS, and Android.
 
-See [docs/schema.md](docs/schema.md) for the initial field inventory and JSON schema notes.
+See [docs/schema.md](docs/schema.md) for the field inventory and JSON schema notes.
 
 ## Tests
 

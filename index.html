@@ -1,29 +1,29 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Accounts Sheet Generator (S-26 Alternative)</title>
+  <title>Bảng Kế Toán (S-26 Recreation)</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="app-toolbar no-print" role="region" aria-label="Controls">
     <div class="toolbar-brand">
-      <h1>Accounts Sheet Generator</h1>
-      <span class="badge">Local &bull; Offline-ready &bull; UTF-8</span>
+      <h1>Bảng Kế Toán / Accounts Sheet</h1>
+      <span class="badge">2-Page A4 &bull; UTF-8 &bull; Offline-ready</span>
     </div>
 
     <div class="toolbar-controls">
       <label class="control">
-        <span data-i18n="languageLabel">Language</span>
+        <span data-i18n="languageLabel">Ngôn ngữ</span>
         <select id="languageSelect">
-          <option value="en">English</option>
           <option value="vi">Tiếng Việt</option>
+          <option value="en">English</option>
         </select>
       </label>
 
       <label class="control">
-        <span data-i18n="currencyLabel">Currency</span>
+        <span data-i18n="currencyLabel">Tiền tệ</span>
         <select id="currencySelect">
           <option value="VND">VND (0 decimals)</option>
           <option value="USD">USD (2 decimals)</option>
@@ -31,183 +31,404 @@
         </select>
       </label>
 
+      <label class="control">
+        <span data-i18n="primaryModeLabel">Tài khoản chính</span>
+        <select id="primaryModeSelect">
+          <option value="bank" data-i18n="modeBank">Tài khoản ngân hàng</option>
+          <option value="cash" data-i18n="modeCash">Hộp tiền mặt</option>
+        </select>
+      </label>
+
       <div class="button-group">
-        <button type="button" id="loadSampleBtn" class="btn" data-i18n="loadSample">Load Sample</button>
-        <button type="button" id="importJsonBtn" class="btn" data-i18n="importJson">Import JSON</button>
+        <button type="button" id="loadSampleBtn" class="btn" data-i18n="loadSample">Tải dữ liệu mẫu</button>
+        <button type="button" id="importJsonBtn" class="btn" data-i18n="importJson">Nhập JSON</button>
         <input type="file" id="importFileInput" accept=".json,application/json" hidden>
-        <button type="button" id="exportJsonBtn" class="btn" data-i18n="exportJson">Export JSON</button>
-        <button type="button" id="clearAllBtn" class="btn btn-danger" data-i18n="clearAll">Clear</button>
-        <button type="button" id="printBtn" class="btn btn-primary" data-i18n="printPdf">Print / Save PDF</button>
+        <button type="button" id="exportJsonBtn" class="btn" data-i18n="exportJson">Xuất JSON</button>
+        <button type="button" id="clearAllBtn" class="btn btn-danger" data-i18n="clearAll">Xóa tất cả</button>
+        <button type="button" id="printBtn" class="btn btn-primary" data-i18n="printPdf">In / Lưu PDF</button>
       </div>
     </div>
 
     <p class="toolbar-note" data-i18n="privacyNote">
-      Original clean-room template for Vietnamese/international accounting. All entries stay in your browser (saved locally in localStorage) — nothing is uploaded.
+      Clean-room recreation supporting Vietnamese UTF-8 and integer VND formatting. All data stays in your browser (localStorage) — nothing is uploaded.
     </p>
   </header>
 
-  <main class="sheet-wrapper">
-    <article class="sheet" id="sheet">
-      <section class="sheet-header">
-        <div class="sheet-title-block">
-          <h2 data-i18n="sheetTitle">Accounts Sheet</h2>
-          <p class="sheet-subtitle" id="currencyDisplay">Currency: VND (integer format)</p>
-        </div>
-
-        <div class="meta-grid">
-          <label class="meta-field">
-            <span data-i18n="groupNameLabel">Congregation / Group</span>
-            <input type="text" id="groupName" placeholder="e.g. Hội thánh Hồ Chí Minh">
+  <main class="sheets-container">
+    <!-- ==================== PAGE 1 ==================== -->
+    <article class="sheet page-1" id="page1">
+      <header class="p1-header">
+        <h2 class="p1-title" data-i18n="sheetTitle">BẢNG KẾ TOÁN</h2>
+        <div class="p1-meta-grid">
+          <label class="p1-meta-field meta-wide">
+            <input type="text" id="metaGroupName" aria-label="Congregation or Event">
+            <span data-i18n="metaGroupLabel">(Hội thánh hoặc sự kiện)</span>
           </label>
-          <label class="meta-field">
-            <span data-i18n="locationLabel">City / Province</span>
-            <input type="text" id="location" placeholder="e.g. TP. Hồ Chí Minh">
+          <label class="p1-meta-field">
+            <input type="text" id="metaCity" aria-label="City">
+            <span data-i18n="metaCityLabel">(Thành phố)</span>
           </label>
-          <label class="meta-field">
-            <span data-i18n="periodLabel">Month / Year</span>
-            <input type="text" id="period" placeholder="e.g. 12 / 2026">
+          <label class="p1-meta-field">
+            <input type="text" id="metaProvince" aria-label="Province">
+            <span data-i18n="metaProvinceLabel">(Tỉnh)</span>
           </label>
-          <label class="meta-field">
-            <span data-i18n="sheetNumberLabel">Sheet #</span>
-            <input type="text" id="sheetNumber" placeholder="1">
+          <label class="p1-meta-field">
+            <input type="text" id="metaPeriod" aria-label="Month and Year or Date">
+            <span data-i18n="metaPeriodLabel">(Cho hội thánh: tháng và năm; Cho sự kiện: ngày)</span>
           </label>
         </div>
-      </section>
+      </header>
 
-      <section class="ledger-section">
-        <table class="ledger-table">
-          <thead>
-            <tr>
-              <th rowspan="2" class="col-date" data-i18n="colDate">Date</th>
-              <th rowspan="2" class="col-desc" data-i18n="colDescription">Transaction Description</th>
-              <th rowspan="2" class="col-ref" data-i18n="colRef">Ref</th>
-              <th colspan="2" class="col-group" data-i18n="groupCash">Cash</th>
-              <th colspan="2" class="col-group" data-i18n="groupBank">Bank / Account</th>
-              <th rowspan="2" class="col-actions no-print" aria-label="Actions"></th>
-            </tr>
-            <tr>
-              <th class="col-num" data-i18n="colIn">In</th>
-              <th class="col-num" data-i18n="colOut">Out</th>
-              <th class="col-num" data-i18n="colIn">In</th>
-              <th class="col-num" data-i18n="colOut">Out</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr class="opening-row">
-              <td colspan="3" class="row-label" data-i18n="openingBalance">Opening Balance (Carried Forward)</td>
-              <td class="num-cell" colspan="2">
-                <input type="text" inputmode="decimal" id="cashOpening" class="num-input" placeholder="0" aria-label="Cash Opening Balance">
-              </td>
-              <td class="num-cell" colspan="2">
-                <input type="text" inputmode="decimal" id="bankOpening" class="num-input" placeholder="0" aria-label="Bank Opening Balance">
-              </td>
-              <td class="no-print"></td>
-            </tr>
-          </tbody>
-          <tbody id="entriesBody"></tbody>
-          <tfoot>
-            <tr class="totals-row">
-              <td colspan="3" class="row-label" data-i18n="periodTotals">Period Totals (In / Out)</td>
-              <td class="num-display" id="totalCashIn">0</td>
-              <td class="num-display" id="totalCashOut">0</td>
-              <td class="num-display" id="totalBankIn">0</td>
-              <td class="num-display" id="totalBankOut">0</td>
-              <td class="no-print"></td>
-            </tr>
-            <tr class="closing-row">
-              <td colspan="3" class="row-label" data-i18n="closingBalance">Closing Balance (Book)</td>
-              <td class="num-display" colspan="2" id="cashClosing">0</td>
-              <td class="num-display" colspan="2" id="bankClosing">0</td>
-              <td class="no-print"></td>
-            </tr>
-          </tfoot>
-        </table>
+      <table class="ledger-table">
+        <thead>
+          <tr>
+            <th rowspan="2" class="col-date" data-i18n="colDate">NGÀY</th>
+            <th rowspan="2" class="col-desc" data-i18n="colDescription">MÔ TẢ GIAO DỊCH</th>
+            <th rowspan="2" class="col-code" data-i18n="colCode">MÃ</th>
+            <th colspan="2" class="col-group" data-i18n="groupReceipts">CÁC KHOẢN THU</th>
+            <th colspan="2" class="col-group" data-i18n="groupPrimary">TÀI KHOẢN CHÍNH</th>
+            <th colspan="2" class="col-group" data-i18n="groupSecondary">TÀI KHOẢN PHỤ</th>
+            <th rowspan="2" class="col-actions no-print" aria-label="Actions"></th>
+          </tr>
+          <tr>
+            <th class="col-num">+</th>
+            <th class="col-num">&minus;</th>
+            <th class="col-num">+</th>
+            <th class="col-num">&minus;</th>
+            <th class="col-num">+</th>
+            <th class="col-num">&minus;</th>
+          </tr>
+        </thead>
+        <tbody id="entriesBody"></tbody>
+        <tfoot>
+          <tr class="totals-row">
+            <td colspan="3" class="totals-label">
+              <span data-i18n="totalsLabel">TỔNG CỘNG</span> &blacktriangleright;
+            </td>
+            <td class="num-display" id="totReceiptsIn">0</td>
+            <td class="num-display" id="totReceiptsOut">0</td>
+            <td class="num-display" id="totPrimaryIn">0</td>
+            <td class="num-display" id="totPrimaryOut">0</td>
+            <td class="num-display" id="totSecondaryIn">0</td>
+            <td class="num-display" id="totSecondaryOut">0</td>
+            <td class="no-print"></td>
+          </tr>
+        </tfoot>
+      </table>
 
-        <div class="ledger-actions no-print">
-          <button type="button" id="addRowBtn" class="btn" data-i18n="addRow">+ Add Row</button>
-          <button type="button" id="addFiveRowsBtn" class="btn" data-i18n="addFiveRows">+ Add 5 Rows</button>
-        </div>
-      </section>
+      <div class="ledger-actions no-print">
+        <button type="button" id="addRowBtn" class="btn" data-i18n="addRow">+ Thêm dòng</button>
+        <button type="button" id="addFiveRowsBtn" class="btn" data-i18n="addFiveRows">+ Thêm 5 dòng</button>
+        <button type="button" id="fillTo39Btn" class="btn" data-i18n="fillTo39">Điền đủ 39 dòng</button>
+        <span class="currency-indicator" id="currencyIndicator">VND (0 decimals)</span>
+      </div>
 
-      <section class="summary-section">
-        <div class="summary-card">
-          <h3 data-i18n="summaryTitle">Monthly Summary</h3>
-          <table class="summary-table">
-            <thead>
-              <tr>
-                <th></th>
-                <th data-i18n="groupCash">Cash</th>
-                <th data-i18n="groupBank">Bank / Account</th>
-                <th data-i18n="colTotal">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td data-i18n="openingBalanceShort">Opening Balance</td>
-                <td class="num-display" id="sumCashOpen">0</td>
-                <td class="num-display" id="sumBankOpen">0</td>
-                <td class="num-display" id="sumTotalOpen">0</td>
-              </tr>
-              <tr>
-                <td data-i18n="totalReceipts">Total Receipts (In)</td>
-                <td class="num-display" id="sumCashIn">0</td>
-                <td class="num-display" id="sumBankIn">0</td>
-                <td class="num-display" id="sumTotalIn">0</td>
-              </tr>
-              <tr>
-                <td data-i18n="totalExpenses">Total Expenses (Out)</td>
-                <td class="num-display" id="sumCashOut">0</td>
-                <td class="num-display" id="sumBankOut">0</td>
-                <td class="num-display" id="sumTotalOut">0</td>
-              </tr>
-              <tr class="summary-emphasis">
-                <td data-i18n="closingBalanceShort">Closing Balance (Book)</td>
-                <td class="num-display" id="sumCashClose">0</td>
-                <td class="num-display" id="sumBankClose">0</td>
-                <td class="num-display" id="sumTotalClose">0</td>
-              </tr>
-              <tr>
-                <td data-i18n="actualCount">Actual Counted / Statement</td>
-                <td class="num-cell">
-                  <input type="text" inputmode="decimal" id="cashActual" class="num-input" placeholder="0" aria-label="Actual Cash Counted">
-                </td>
-                <td class="num-cell">
-                  <input type="text" inputmode="decimal" id="bankActual" class="num-input" placeholder="0" aria-label="Actual Bank Statement Balance">
-                </td>
-                <td class="num-display" id="sumTotalActual">0</td>
-              </tr>
-              <tr class="diff-row">
-                <td data-i18n="difference">Difference (Actual &minus; Book)</td>
-                <td class="num-display" id="diffCash">0</td>
-                <td class="num-display" id="diffBank">0</td>
-                <td class="num-display" id="diffTotal">0</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <footer class="sheet-footer">
+        <span data-i18n="footerNote">Open-source recreation (S-26-VT 9/25 layout reference)</span>
+        <span class="page-num-label">1</span>
+      </footer>
+    </article>
 
-        <div class="notes-signatures">
-          <label class="notes-field">
-            <span data-i18n="notesLabel">Notes</span>
-            <textarea id="notes" rows="4" placeholder=""></textarea>
+    <!-- ==================== PAGE 2 ==================== -->
+    <article class="sheet page-2" id="page2">
+      <header class="p2-header">
+        <h2 class="p2-title" data-i18n="sheetTitle">BẢNG KẾ TOÁN</h2>
+        <span class="p2-page-label" data-i18n="page2Label">Trang 2</span>
+      </header>
+
+      <!-- Top Box: Primary Account Reconciliation -->
+      <section class="box primary-recon-box">
+        <h3 class="box-title" data-i18n="primaryReconTitle">BẢNG ĐỐI CHIẾU SỐ DƯ TÀI KHOẢN CHÍNH</h3>
+        <div class="inline-date-row">
+          <label class="inline-field">
+            <span data-i18n="dateCompleted">Ngày hoàn tất:</span>
+            <input type="text" id="primaryReconDate" class="underline-input">
           </label>
+        </div>
 
-          <div class="signature-grid">
-            <div class="sig-line">
-              <div class="sig-blank"></div>
-              <span data-i18n="sigPrepared">Prepared by</span>
-            </div>
-            <div class="sig-line">
-              <div class="sig-blank"></div>
-              <span data-i18n="sigAudited">Verified by</span>
-            </div>
-            <div class="sig-line">
-              <div class="sig-blank"></div>
-              <span data-i18n="sigDate">Date</span>
-            </div>
+        <div class="recon-columns">
+          <!-- Left: Bank Account -->
+          <div class="recon-col" id="bankReconCol">
+            <h4 class="sub-title" data-i18n="bankTitle">Tài khoản ngân hàng</h4>
+            <p class="sub-note" data-i18n="bankNote">(CHỈ điền nếu dùng tài khoản với ngân hàng hoặc một cơ quan tương tự làm tài khoản chính).</p>
+
+            <ol class="recon-list">
+              <li class="recon-item">
+                <span data-i18n="bank1">1. Số dư cuối kỳ trên bảng sao kê ngân hàng:</span>
+                <input type="text" inputmode="decimal" id="bank1StmtBalance" class="line-num-input">
+              </li>
+              <li class="recon-item">
+                <span data-i18n="bank2">2. Tất cả các khoản tiền gửi vào được ghi trong <em>Bảng kế toán</em> nhưng không có trong sao kê ngân hàng:</span>
+                <div class="line-num-wrap">
+                  <input type="text" inputmode="decimal" id="bank2DepositsInTransit" class="line-num-input">
+                  <span class="sign-mark">+</span>
+                </div>
+              </li>
+              <li class="recon-item">
+                <span data-i18n="bank3">3. Bất cứ khoản phí ngân hàng nào không được ghi trong <em>Bảng kế toán</em>:</span>
+                <div class="line-num-wrap">
+                  <input type="text" inputmode="decimal" id="bank3BankFees" class="line-num-input">
+                  <span class="sign-mark">+</span>
+                </div>
+              </li>
+              <li class="recon-item recon-calc-row">
+                <span data-i18n="bank4">4. Tổng của hàng 1 đến 3:</span>
+                <span class="line-num-display strong-line" id="bank4Subtotal">0</span>
+              </li>
+              <li class="recon-item recon-item-stack">
+                <span data-i18n="bank5">5. Tất cả các chi phiếu (séc)/khoản chuyển tiền điện tử được ghi trong <em>Bảng kế toán</em> nhưng chưa được ngân hàng thanh toán:</span>
+                <table class="mini-table">
+                  <thead>
+                    <tr>
+                      <th data-i18n="bank5Ref">Chi phiếu/Xác nhận Số</th>
+                      <th data-i18n="colAmount">Số tiền</th>
+                      <th class="col-actions no-print"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="outstandingChecksBody"></tbody>
+                </table>
+                <div class="mini-actions no-print">
+                  <button type="button" id="addCheckBtn" class="btn btn-sm" data-i18n="addRowSmall">+ Thêm</button>
+                </div>
+              </li>
+              <li class="recon-item recon-calc-row">
+                <span data-i18n="bank6">6. Tổng số chi phiếu/khoản chuyển tiền điện tử chưa được ngân hàng thanh toán [Tổng số tiền được nhập ở hàng 5]:</span>
+                <div class="line-num-wrap">
+                  <span class="line-num-display" id="bank6OutstandingTotal">0</span>
+                  <span class="sign-mark">&minus;</span>
+                </div>
+              </li>
+              <li class="recon-item">
+                <span data-i18n="bank7">7. Bất cứ khoản lãi ngân hàng nào không được ghi trong <em>Bảng kế toán</em>:</span>
+                <div class="line-num-wrap">
+                  <input type="text" inputmode="decimal" id="bank7Interest" class="line-num-input">
+                  <span class="sign-mark">&minus;</span>
+                </div>
+              </li>
+              <li class="recon-item">
+                <span data-i18n="bank8">8. Tất cả các khoản đóng góp điện tử không được ghi trong <em>Bảng kế toán</em>:</span>
+                <div class="line-num-wrap">
+                  <input type="text" inputmode="decimal" id="bank8ElecContrib" class="line-num-input">
+                  <span class="sign-mark">&minus;</span>
+                </div>
+              </li>
+              <li class="recon-item recon-calc-row">
+                <span data-i18n="bank9">9. Số dư ngân hàng sau khi đối chiếu [Lấy hàng 4 trừ hàng 6 đến 8]:</span>
+                <span class="line-num-display double-line" id="bank9Reconciled">0</span>
+              </li>
+            </ol>
+            <p class="recon-hint" data-i18n="bankHint">(Số tiền nơi hàng 9 nên bằng với số “Tài khoản chính/Số dư cuối kỳ” trong khung “Tóm tắt bảng kế toán”).</p>
+            <div class="recon-check no-print" id="bankCheckStatus"></div>
+          </div>
+
+          <!-- Right: Cash Box -->
+          <div class="recon-col" id="cashReconCol">
+            <h4 class="sub-title" data-i18n="cashTitle">Hộp tiền mặt</h4>
+            <p class="sub-note" data-i18n="cashNote">(CHỈ điền nếu dùng một hộp tiền mặt làm tài khoản chính).</p>
+
+            <ol class="recon-list">
+              <li class="recon-item">
+                <span data-i18n="cash1">1. Tiền trong hộp:</span>
+                <input type="text" inputmode="decimal" id="cash1InBox" class="line-num-input">
+              </li>
+              <li class="recon-item">
+                <span data-i18n="cash2">2. Các khoản đã chi nhưng chưa được ghi vào <em>Bảng kế toán</em>:</span>
+                <div class="line-num-wrap">
+                  <input type="text" inputmode="decimal" id="cash2UnrecordedExp" class="line-num-input">
+                  <span class="sign-mark">+</span>
+                </div>
+              </li>
+              <li class="recon-item">
+                <span data-i18n="cash3">3. Tiền tạm ứng chưa quyết toán:</span>
+                <div class="line-num-wrap">
+                  <input type="text" inputmode="decimal" id="cash3Advances" class="line-num-input">
+                  <span class="sign-mark">+</span>
+                </div>
+              </li>
+              <li class="recon-item recon-calc-row">
+                <span data-i18n="cash4">4. Số dư hộp tiền mặt sau khi đối chiếu [Tổng của hàng 1 đến 3]:</span>
+                <span class="line-num-display double-line" id="cash4Reconciled">0</span>
+              </li>
+            </ol>
+            <p class="recon-hint" data-i18n="cashHint">(Số tiền nơi hàng 4 nên bằng với số “Tài khoản chính/Số dư cuối kỳ” trong khung “Tóm tắt bảng kế toán”).</p>
+            <div class="recon-check no-print" id="cashCheckStatus"></div>
           </div>
         </div>
       </section>
+
+      <!-- Bottom Row: Summary + Secondary Reconciliation -->
+      <div class="p2-bottom-grid">
+        <!-- Bottom Left: Summary Box -->
+        <section class="box summary-box">
+          <h3 class="box-title" data-i18n="summaryTitle">TÓM TẮT BẢNG KẾ TOÁN</h3>
+          <div class="inline-date-row">
+            <label class="inline-field">
+              <span data-i18n="forMonth">Cho tháng:</span>
+              <input type="text" id="summaryForMonth" class="underline-input">
+            </label>
+          </div>
+
+          <div class="summary-block">
+            <h4 class="summary-block-title" data-i18n="groupReceiptsColon">CÁC KHOẢN THU:</h4>
+            <div class="sum-row">
+              <span data-i18n="openingBalance">Số dư đầu kỳ</span>
+              <input type="text" inputmode="decimal" id="openReceipts" class="line-num-input">
+            </div>
+            <div class="sum-row">
+              <span>+</span>
+              <div class="line-num-wrap">
+                <span class="line-num-display" id="sumReceiptsIn">0</span>
+                <span class="sign-mark">+</span>
+              </div>
+            </div>
+            <div class="sum-row">
+              <span>&minus;</span>
+              <div class="line-num-wrap">
+                <span class="line-num-display" id="sumReceiptsOut">0</span>
+                <span class="sign-mark">&minus;</span>
+              </div>
+            </div>
+            <div class="sum-row sum-row-total">
+              <span data-i18n="endingBalance">Số dư cuối kỳ</span>
+              <span class="line-num-display strong-line" id="endReceipts">0</span>
+            </div>
+          </div>
+
+          <div class="summary-block">
+            <h4 class="summary-block-title" data-i18n="groupPrimaryColon">TÀI KHOẢN CHÍNH:</h4>
+            <div class="sum-row">
+              <span data-i18n="openingBalance">Số dư đầu kỳ</span>
+              <input type="text" inputmode="decimal" id="openPrimary" class="line-num-input">
+            </div>
+            <div class="sum-row">
+              <span>+</span>
+              <div class="line-num-wrap">
+                <span class="line-num-display" id="sumPrimaryIn">0</span>
+                <span class="sign-mark">+</span>
+              </div>
+            </div>
+            <div class="sum-row">
+              <span>&minus;</span>
+              <div class="line-num-wrap">
+                <span class="line-num-display" id="sumPrimaryOut">0</span>
+                <span class="sign-mark">&minus;</span>
+              </div>
+            </div>
+            <div class="sum-row sum-row-total">
+              <span data-i18n="endingBalance">Số dư cuối kỳ</span>
+              <span class="line-num-display strong-line" id="endPrimary">0</span>
+            </div>
+          </div>
+
+          <div class="summary-block">
+            <h4 class="summary-block-title" data-i18n="groupSecondaryColon">TÀI KHOẢN PHỤ:</h4>
+            <div class="sum-row">
+              <span data-i18n="openingBalance">Số dư đầu kỳ</span>
+              <input type="text" inputmode="decimal" id="openSecondary" class="line-num-input">
+            </div>
+            <div class="sum-row">
+              <span>+</span>
+              <div class="line-num-wrap">
+                <span class="line-num-display" id="sumSecondaryIn">0</span>
+                <span class="sign-mark">+</span>
+              </div>
+            </div>
+            <div class="sum-row">
+              <span>&minus;</span>
+              <div class="line-num-wrap">
+                <span class="line-num-display" id="sumSecondaryOut">0</span>
+                <span class="sign-mark">&minus;</span>
+              </div>
+            </div>
+            <div class="sum-row sum-row-total">
+              <span data-i18n="endingBalance">Số dư cuối kỳ</span>
+              <span class="line-num-display strong-line" id="endSecondary">0</span>
+            </div>
+          </div>
+
+          <div class="grand-total-row">
+            <span data-i18n="totalFundsAvailable">TỔNG QUỸ HIỆN CÓ VÀO CUỐI THÁNG</span>
+            <span class="line-num-display double-line" id="totalFundsAvailable">0</span>
+          </div>
+        </section>
+
+        <!-- Bottom Right: Secondary Account Reconciliation -->
+        <section class="box sec-recon-box">
+          <h3 class="box-title" data-i18n="secReconTitle">ĐỐI CHIẾU TÀI KHOẢN PHỤ</h3>
+          <div class="inline-date-row">
+            <label class="inline-field">
+              <span data-i18n="dateCompleted">Ngày hoàn tất:</span>
+              <input type="text" id="secReconDate" class="underline-input">
+            </label>
+          </div>
+
+          <ol class="recon-list">
+            <li class="recon-item">
+              <span data-i18n="sec1">1. Số dư trên bảng sao kê:</span>
+              <input type="text" inputmode="decimal" id="sec1StmtBalance" class="line-num-input">
+            </li>
+            <li class="recon-item">
+              <span data-i18n="sec2">2. Tất cả các khoản tiền gửi vào được ghi trong <em>Bảng kế toán</em> nhưng không có trong bảng sao kê:</span>
+              <div class="line-num-wrap">
+                <input type="text" inputmode="decimal" id="sec2DepositsInTransit" class="line-num-input">
+                <span class="sign-mark">+</span>
+              </div>
+            </li>
+            <li class="recon-item">
+              <span data-i18n="sec3">3. Bất cứ khoản phí nào không được ghi trong <em>Bảng kế toán</em>:</span>
+              <div class="line-num-wrap">
+                <input type="text" inputmode="decimal" id="sec3Fees" class="line-num-input">
+                <span class="sign-mark">+</span>
+              </div>
+            </li>
+            <li class="recon-item recon-calc-row">
+              <span data-i18n="sec4">4. Tổng của hàng 1 đến 3:</span>
+              <span class="line-num-display strong-line" id="sec4Subtotal">0</span>
+            </li>
+            <li class="recon-item recon-item-stack">
+              <span data-i18n="sec5">5. Tất cả các khoản rút tiền không có trong bảng sao kê:</span>
+              <table class="mini-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="sec5Desc">Mô tả</th>
+                    <th data-i18n="colAmount">Số tiền</th>
+                    <th class="col-actions no-print"></th>
+                  </tr>
+                </thead>
+                <tbody id="secWithdrawalsBody"></tbody>
+              </table>
+              <div class="mini-actions no-print">
+                <button type="button" id="addSecWithdrawalBtn" class="btn btn-sm" data-i18n="addRowSmall">+ Thêm</button>
+              </div>
+            </li>
+            <li class="recon-item recon-calc-row">
+              <span data-i18n="sec6">6. Tổng của các khoản rút tiền không có trong bảng sao kê [Tổng số tiền được nhập cho hàng 5]:</span>
+              <div class="line-num-wrap">
+                <span class="line-num-display" id="sec6WithdrawalsTotal">0</span>
+                <span class="sign-mark">&minus;</span>
+              </div>
+            </li>
+            <li class="recon-item">
+              <span data-i18n="sec7">7. Bất cứ khoản lãi nào không được ghi trong <em>Bảng kế toán</em>:</span>
+              <div class="line-num-wrap">
+                <input type="text" inputmode="decimal" id="sec7Interest" class="line-num-input">
+                <span class="sign-mark">&minus;</span>
+              </div>
+            </li>
+            <li class="recon-item recon-calc-row">
+              <span data-i18n="sec8">8. Số dư sau khi đối chiếu [Lấy hàng 4 trừ hàng 6 và 7]:</span>
+              <span class="line-num-display double-line" id="sec8Reconciled">0</span>
+            </li>
+          </ol>
+          <p class="recon-hint" data-i18n="secHint">(Số tiền nơi hàng 8 nên bằng với số “Tài khoản phụ /Số dư cuối kỳ” trong khung “Tóm tắt bảng kế toán”).</p>
+          <div class="recon-check no-print" id="secCheckStatus"></div>
+        </section>
+      </div>
+
+      <footer class="sheet-footer">
+        <span data-i18n="footerNote">Open-source recreation (S-26-VT 9/25 layout reference)</span>
+        <span class="page-num-label">2</span>
+      </footer>
     </article>
   </main>
 

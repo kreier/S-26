@@ -1,6 +1,6 @@
 # S-26 Field Inventory & Schema Notes
 
-This document tracks the structure of the original S-26 PDF and defines the target data model for an automated generator.
+This document tracks the structure of the original S-26-VT 9/25 PDF and defines the JSON schema used by the static HTML recreation.
 
 > **Note:** Do not commit official copyrighted PDF templates, proprietary fonts, or real financial records to this repository.
 
@@ -14,27 +14,37 @@ From the initial inspection documented in [`README.md`](../README.md):
 | `S26Value` numeric fields | 312 | Example: `/T (902_52_S26Value)` at `/Rect [359.701 115.917 406.008 130.158]` |
 | Calculated fields (`/CO`) | 23 | Calculation-order array in object `2 0 obj` |
 
-## Formatting Requirements
+## Reimplemented 2-Page Structure (`S-26-VT 9/25` layout reference)
 
-- **Encoding & Fonts:** Full UTF-8 support with an open Vietnamese-capable font (e.g., Inter, Noto Sans, or Source Sans 3) to avoid rendering artifacts outside Adobe Acrobat Reader.
-- **Currency Formatting:** Configurable decimal places:
-  - `0` decimal places for VND (integer Dong with thousands separators, no trailing `.00`).
-  - `2` decimal places for currencies such as USD/EUR.
+### Page 1 — `BẢNG KẾ TOÁN` (`ACCOUNTS SHEET`)
+- Header metadata: `groupName`, `city`, `province`, `period`
+- Ledger columns: `NGÀY` (`date`), `MÔ TẢ GIAO DỊCH` (`description`), `MÃ` (`code`), plus `+` / `−` for:
+  - `CÁC KHOẢN THU` (`receiptsIn`, `receiptsOut`)
+  - `TÀI KHOẢN CHÍNH` (`primaryIn`, `primaryOut`)
+  - `TÀI KHOẢN PHỤ` (`secondaryIn`, `secondaryOut`)
+- Footer row: `TỔNG CỘNG ▸` (6 calculated totals)
+- Button to fill up to the standard **39 rows**.
 
-## JSON Input / Export Schema (Static HTML App)
+### Page 2 — `BẢNG KẾ TOÁN — Trang 2`
+1. **`BẢNG ĐỐI CHIẾU SỐ DƯ TÀI KHOẢN CHÍNH`**
+   - **Bank Account (`Tài khoản ngân hàng`)**: lines `1`–`9`, with `4 = 1 + 2 + 3`, `6 = sum(outstandingChecks)`, `9 = 4 - 6 - 7 - 8`.
+   - **Cash Box (`Hộp tiền mặt`)**: lines `1`–`4`, with `4 = 1 + 2 + 3`.
+2. **`TÓM TẮT BẢNG KẾ TOÁN`**
+   - Beginning balance (`opening`), Page 1 `+` / `−`, Ending balance (`beginning + in - out`) for `CÁC KHOẢN THU`, `TÀI KHOẢN CHÍNH`, and `TÀI KHOẢN PHỤ`.
+   - `TỔNG QUỸ HIỆN CÓ VÀO CUỐI THÁNG` = sum of all three ending balances.
+3. **`ĐỐI CHIẾU TÀI KHOẢN PHỤ`**
+   - Lines `1`–`8`, with `4 = 1 + 2 + 3`, `6 = sum(withdrawals)`, `8 = 4 - 6 - 7`.
 
-The static app in [`index.html`](../index.html) imports and exports JSON matching [`examples/sample-vnd.json`](../examples/sample-vnd.json):
+## JSON Input / Export Schema (`v2`)
 
-- `language`: `"en"` | `"vi"`
+Matches [`examples/sample-vnd.json`](../examples/sample-vnd.json):
+
+- `language`: `"vi"` | `"en"`
 - `currency`: `"VND"` (`0` decimals) | `"USD"` (`2` decimals) | `"EUR"` (`2` decimals)
-- `meta`: `{ groupName, location, period, sheetNumber, notes }`
-- `opening`: `{ cash, bank }` (string-encoded numbers)
-- `actual`: `{ cash, bank }` (counted cash / bank statement balance)
-- `entries`: array of `{ date, description, ref, cashIn, cashOut, bankIn, bankOut }`
-
-## Next Steps to Complete the Schema
-
-- [x] Define a JSON input schema for monthly entries (static HTML MVP).
-- [x] Add synthetic VND sample data under `examples/` ([`examples/sample-vnd.json`](../examples/sample-vnd.json)).
-- [ ] Map all 535 AcroForm field names (`/T`) and `/Rect` positions if strict parity with the legacy PDF layout is needed.
-- [ ] Document the exact formulas for all 23 `/CO` calculated fields.
+- `primaryMode`: `"bank"` | `"cash"`
+- `meta`: `{ groupName, city, province, period, summaryMonth, primaryReconDate, secReconDate }`
+- `opening`: `{ receipts, primary, secondary }`
+- `entries`: array of `{ date, description, code, receiptsIn, receiptsOut, primaryIn, primaryOut, secondaryIn, secondaryOut }`
+- `bankRecon`: `{ stmtBalance, depositsInTransit, bankFees, outstandingChecks: [{ ref, amount }], interest, elecContrib }`
+- `cashRecon`: `{ inBox, unrecordedExp, advances }`
+- `secRecon`: `{ stmtBalance, depositsInTransit, fees, withdrawals: [{ description, amount }], interest }`
