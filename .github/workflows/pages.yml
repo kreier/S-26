@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   pages:
+    # TODO: Pin to a release tag or commit SHA instead of @main for reproducible builds.
     uses: kreier/status-api/.github/workflows/legacy-pages-with-status.yml@main
     with:
       source_path: '.'

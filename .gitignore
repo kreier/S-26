@@ -1,5 +1,13 @@
-# Synology Diskstation
+# macOS
 .DS_Store
+
+# Synology Diskstation
+@eaDir/
+Thumbs.db
+
+# Local form PDFs and financial data
+*.pdf
+data/
 
 # Node.js
 node_modules/

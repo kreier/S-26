@@ -1,17 +1,30 @@
 # S-26
 Recreate the Accounts Sheet to automate the creation.
 
+> **Status:** Static HTML MVP is ready (`index.html`, `styles.css`, `app.js`). Open `index.html` directly in any browser or host on GitHub Pages.
+
+## Quick Start
+
+1. Open [index.html](index.html) in a browser (works offline with zero build step).
+2. Switch **Language** between `English` and `Tiếng Việt`.
+3. Select **Currency**: `VND` (0 decimals, no `.00`), `USD` (2 decimals), or `EUR` (2 decimals).
+4. Click **Load Sample** to try synthetic Vietnamese entries (also available in [examples/sample-vnd.json](examples/sample-vnd.json)), or enter your own.
+5. Use **Export JSON** / **Import JSON** to save and reload monthly records locally.
+6. Click **Print / Save PDF** to export an A4 sheet without browser toolbar clutter.
+
+All entries are persisted locally in `localStorage` and never leave your device.
+
 ## Motivation
 
-We use this form in Vietnam, an the Vietnamese language has many non-ascii characters. Editing the regular file with programs like Chrome, Edge, on iOS or Android lead to many artifacts in the final PDF. It seemed that you can only work with this pdf in Acrobat reader.
+We use this form in Vietnam, and the Vietnamese language has many non-ASCII characters. Editing the regular file with programs like Chrome, Edge, or viewers on iOS and Android leads to rendering artifacts in the final PDF. In practice, the original PDF only works reliably in Adobe Acrobat Reader.
 
-Another reason is the currency format. For Euro and Dollar it makes sence that the values have 2 decimal points. But since 1 Dollar equals approximately 25000 VND, there are effectively no fractions of a Dong in balancing. But every entry has three extra points: the decimal point and the tailing two zeros.
+Another reason is the currency format. For Euro and Dollar it makes sense that values have 2 decimal places. However, since 1 Dollar equals approximately 25,000 VND, there are effectively no fractions of a Dong in balancing, yet every entry adds three extra characters: the decimal point and two trailing zeros.
 
-You can also not automate to fill out the form, since the AcroForm cells are not numbered. Otherwise it could be easier automated.
+Automating the existing PDF is also difficult in practice. Although the AcroForm fields do have identifiers (such as `902_52_S26Value`), they rely on opaque naming, embedded JavaScript format/keystroke actions, and a separate calculation-order array (`/CO`), making reliable cross-viewer automation fragile.
 
-## Insight to the pdf format
+## Insight to the PDF format
 
-Many parts of the pdf are actually human-readable. Just look at the head of the file:
+Many parts of the PDF are human-readable. Here is the header of the file:
 
 ```pdf
 %PDF-1.4
@@ -33,11 +46,11 @@ endobj
 /Fields [26 0 R 27 0 R 28 0 R 29 0 R 30 0 R 31 0 R 32 0 R 33 0 R 34 0 R 35 0 R 36 0 R 37 0 R 38 0 R 39 0 R 40
 ```
 
-No worries, the four bytes in the second line are intended to be unreadable (> 0x80) by PDF definition. The producer actually has an error, but Acrobat Reader uses the later XML values in UTF-8 to show it correctly.
+The four high-byte characters (`> 0x80`) on the second line are intentional per the PDF specification. The replacement characters (`U+FFFD`) in the `/Producer` string occur when Latin-1/Windows-1252 bytes (`®`, `©`) are viewed as UTF-8, rather than indicating a corrupt PDF.
 
-And in total there are 535 AcroForm fields in this one PDF. A lot of accounting ... Here example 230:
+In total there are **535 AcroForm fields** in the PDF, including **23 calculated fields** listed in `/CO`. Here is example object `230`:
 
-```
+```pdf
 230 0 obj
 <<
 /AA <<
@@ -82,4 +95,27 @@ And in total there are 535 AcroForm fields in this one PDF. A lot of accounting 
 endobj
 ```
 
-It is one of 312 `S26Value` fiels.
+It is one of 312 `S26Value` fields. Note that `/DA (/TiRo 0 Tf 0 g)` paired with `/PDFDocEncoding` cannot represent most Vietnamese diacritics, which is a primary reason non-Acrobat PDF viewers produce rendering artifacts. The `/AA` dictionary (`/F` format and `/K` keystroke actions) also points to embedded scripts that typically enforce the two-decimal format.
+
+## Implemented Approach
+
+This repository uses a **zero-build static HTML/CSS/JS web app** deployed via GitHub Pages:
+
+- Full UTF-8 Vietnamese rendering using modern system/open fonts (`Inter`, `Noto Sans`, `Segoe UI`, `system-ui`).
+- Configurable decimal precision (`0` decimals for VND, `2` decimals for USD/EUR).
+- Automatic Cash & Bank ledger totals, closing balances, and reconciliation difference checks.
+- Local JSON import/export and `localStorage` autosave.
+- Clean A4 `@media print` stylesheet for reliable PDF export across Chrome, Edge, Safari, iOS, and Android.
+
+See [docs/schema.md](docs/schema.md) for the initial field inventory and JSON schema notes.
+
+## GitHub Pages
+
+The workflow in [`.github/workflows/pages.yml`](.github/workflows/pages.yml) deploys the repository with Jekyll via `kreier/status-api` to publish `/api/v1/status.json`.
+
+## License & Disclaimer
+
+Code and original templates in this repository are licensed under the [Apache License 2.0](LICENSE).
+
+- Do **not** commit official copyrighted S-26 PDF templates or proprietary fonts (such as `JWKnoll`, `Jacksonville`, `SegoeUI`, or `Arial`).
+- Do **not** commit real financial records or personal data; use synthetic sample data only.

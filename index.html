@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Accounts Sheet Generator (S-26 Alternative)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-toolbar no-print" role="region" aria-label="Controls">
+    <div class="toolbar-brand">
+      <h1>Accounts Sheet Generator</h1>
+      <span class="badge">Local &bull; Offline-ready &bull; UTF-8</span>
+    </div>
+
+    <div class="toolbar-controls">
+      <label class="control">
+        <span data-i18n="languageLabel">Language</span>
+        <select id="languageSelect">
+          <option value="en">English</option>
+          <option value="vi">Tiếng Việt</option>
+        </select>
+      </label>
+
+      <label class="control">
+        <span data-i18n="currencyLabel">Currency</span>
+        <select id="currencySelect">
+          <option value="VND">VND (0 decimals)</option>
+          <option value="USD">USD (2 decimals)</option>
+          <option value="EUR">EUR (2 decimals)</option>
+        </select>
+      </label>
+
+      <div class="button-group">
+        <button type="button" id="loadSampleBtn" class="btn" data-i18n="loadSample">Load Sample</button>
+        <button type="button" id="importJsonBtn" class="btn" data-i18n="importJson">Import JSON</button>
+        <input type="file" id="importFileInput" accept=".json,application/json" hidden>
+        <button type="button" id="exportJsonBtn" class="btn" data-i18n="exportJson">Export JSON</button>
+        <button type="button" id="clearAllBtn" class="btn btn-danger" data-i18n="clearAll">Clear</button>
+        <button type="button" id="printBtn" class="btn btn-primary" data-i18n="printPdf">Print / Save PDF</button>
+      </div>
+    </div>
+
+    <p class="toolbar-note" data-i18n="privacyNote">
+      Original clean-room template for Vietnamese/international accounting. All entries stay in your browser (saved locally in localStorage) — nothing is uploaded.
+    </p>
+  </header>
+
+  <main class="sheet-wrapper">
+    <article class="sheet" id="sheet">
+      <section class="sheet-header">
+        <div class="sheet-title-block">
+          <h2 data-i18n="sheetTitle">Accounts Sheet</h2>
+          <p class="sheet-subtitle" id="currencyDisplay">Currency: VND (integer format)</p>
+        </div>
+
+        <div class="meta-grid">
+          <label class="meta-field">
+            <span data-i18n="groupNameLabel">Congregation / Group</span>
+            <input type="text" id="groupName" placeholder="e.g. Hội thánh Hồ Chí Minh">
+          </label>
+          <label class="meta-field">
+            <span data-i18n="locationLabel">City / Province</span>
+            <input type="text" id="location" placeholder="e.g. TP. Hồ Chí Minh">
+          </label>
+          <label class="meta-field">
+            <span data-i18n="periodLabel">Month / Year</span>
+            <input type="text" id="period" placeholder="e.g. 12 / 2026">
+          </label>
+          <label class="meta-field">
+            <span data-i18n="sheetNumberLabel">Sheet #</span>
+            <input type="text" id="sheetNumber" placeholder="1">
+          </label>
+        </div>
+      </section>
+
+      <section class="ledger-section">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th rowspan="2" class="col-date" data-i18n="colDate">Date</th>
+              <th rowspan="2" class="col-desc" data-i18n="colDescription">Transaction Description</th>
+              <th rowspan="2" class="col-ref" data-i18n="colRef">Ref</th>
+              <th colspan="2" class="col-group" data-i18n="groupCash">Cash</th>
+              <th colspan="2" class="col-group" data-i18n="groupBank">Bank / Account</th>
+              <th rowspan="2" class="col-actions no-print" aria-label="Actions"></th>
+            </tr>
+            <tr>
+              <th class="col-num" data-i18n="colIn">In</th>
+              <th class="col-num" data-i18n="colOut">Out</th>
+              <th class="col-num" data-i18n="colIn">In</th>
+              <th class="col-num" data-i18n="colOut">Out</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="opening-row">
+              <td colspan="3" class="row-label" data-i18n="openingBalance">Opening Balance (Carried Forward)</td>
+              <td class="num-cell" colspan="2">
+                <input type="text" inputmode="decimal" id="cashOpening" class="num-input" placeholder="0" aria-label="Cash Opening Balance">
+              </td>
+              <td class="num-cell" colspan="2">
+                <input type="text" inputmode="decimal" id="bankOpening" class="num-input" placeholder="0" aria-label="Bank Opening Balance">
+              </td>
+              <td class="no-print"></td>
+            </tr>
+          </tbody>
+          <tbody id="entriesBody"></tbody>
+          <tfoot>
+            <tr class="totals-row">
+              <td colspan="3" class="row-label" data-i18n="periodTotals">Period Totals (In / Out)</td>
+              <td class="num-display" id="totalCashIn">0</td>
+              <td class="num-display" id="totalCashOut">0</td>
+              <td class="num-display" id="totalBankIn">0</td>
+              <td class="num-display" id="totalBankOut">0</td>
+              <td class="no-print"></td>
+            </tr>
+            <tr class="closing-row">
+              <td colspan="3" class="row-label" data-i18n="closingBalance">Closing Balance (Book)</td>
+              <td class="num-display" colspan="2" id="cashClosing">0</td>
+              <td class="num-display" colspan="2" id="bankClosing">0</td>
+              <td class="no-print"></td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div class="ledger-actions no-print">
+          <button type="button" id="addRowBtn" class="btn" data-i18n="addRow">+ Add Row</button>
+          <button type="button" id="addFiveRowsBtn" class="btn" data-i18n="addFiveRows">+ Add 5 Rows</button>
+        </div>
+      </section>
+
+      <section class="summary-section">
+        <div class="summary-card">
+          <h3 data-i18n="summaryTitle">Monthly Summary</h3>
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th data-i18n="groupCash">Cash</th>
+                <th data-i18n="groupBank">Bank / Account</th>
+                <th data-i18n="colTotal">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-i18n="openingBalanceShort">Opening Balance</td>
+                <td class="num-display" id="sumCashOpen">0</td>
+                <td class="num-display" id="sumBankOpen">0</td>
+                <td class="num-display" id="sumTotalOpen">0</td>
+              </tr>
+              <tr>
+                <td data-i18n="totalReceipts">Total Receipts (In)</td>
+                <td class="num-display" id="sumCashIn">0</td>
+                <td class="num-display" id="sumBankIn">0</td>
+                <td class="num-display" id="sumTotalIn">0</td>
+              </tr>
+              <tr>
+                <td data-i18n="totalExpenses">Total Expenses (Out)</td>
+                <td class="num-display" id="sumCashOut">0</td>
+                <td class="num-display" id="sumBankOut">0</td>
+                <td class="num-display" id="sumTotalOut">0</td>
+              </tr>
+              <tr class="summary-emphasis">
+                <td data-i18n="closingBalanceShort">Closing Balance (Book)</td>
+                <td class="num-display" id="sumCashClose">0</td>
+                <td class="num-display" id="sumBankClose">0</td>
+                <td class="num-display" id="sumTotalClose">0</td>
+              </tr>
+              <tr>
+                <td data-i18n="actualCount">Actual Counted / Statement</td>
+                <td class="num-cell">
+                  <input type="text" inputmode="decimal" id="cashActual" class="num-input" placeholder="0" aria-label="Actual Cash Counted">
+                </td>
+                <td class="num-cell">
+                  <input type="text" inputmode="decimal" id="bankActual" class="num-input" placeholder="0" aria-label="Actual Bank Statement Balance">
+                </td>
+                <td class="num-display" id="sumTotalActual">0</td>
+              </tr>
+              <tr class="diff-row">
+                <td data-i18n="difference">Difference (Actual &minus; Book)</td>
+                <td class="num-display" id="diffCash">0</td>
+                <td class="num-display" id="diffBank">0</td>
+                <td class="num-display" id="diffTotal">0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="notes-signatures">
+          <label class="notes-field">
+            <span data-i18n="notesLabel">Notes</span>
+            <textarea id="notes" rows="4" placeholder=""></textarea>
+          </label>
+
+          <div class="signature-grid">
+            <div class="sig-line">
+              <div class="sig-blank"></div>
+              <span data-i18n="sigPrepared">Prepared by</span>
+            </div>
+            <div class="sig-line">
+              <div class="sig-blank"></div>
+              <span data-i18n="sigAudited">Verified by</span>
+            </div>
+            <div class="sig-line">
+              <div class="sig-blank"></div>
+              <span data-i18n="sigDate">Date</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer class="app-footer no-print">
+    <span>Open-source under Apache-2.0.</span>
+    <span id="saveStatus" aria-live="polite"></span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

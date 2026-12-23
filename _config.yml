@@ -1,0 +1,6 @@
+title: S-26
+description: Recreate the Accounts Sheet to automate the creation.
+markdown: kramdown
+exclude:
+  - .github
+  - LICENSE
