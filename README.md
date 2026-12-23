@@ -109,6 +109,14 @@ This repository uses a **zero-build static HTML/CSS/JS web app** deployed via Gi
 
 See [docs/schema.md](docs/schema.md) for the initial field inventory and JSON schema notes.
 
+## Tests
+
+Run the zero-dependency unit tests (Node.js 22+):
+
+```bash
+node --test
+```
+
 ## GitHub Pages
 
 The workflow in [`.github/workflows/pages.yml`](.github/workflows/pages.yml) deploys the repository with Jekyll via `kreier/status-api` to publish `/api/v1/status.json`.

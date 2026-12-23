@@ -198,6 +198,48 @@
     };
   }
 
+  function computeTotals(currentState) {
+    const openCash = parseAmount(currentState.opening?.cash);
+    const openBank = parseAmount(currentState.opening?.bank);
+    let cashIn = 0;
+    let cashOut = 0;
+    let bankIn = 0;
+    let bankOut = 0;
+
+    for (const row of currentState.entries || []) {
+      cashIn += parseAmount(row.cashIn);
+      cashOut += parseAmount(row.cashOut);
+      bankIn += parseAmount(row.bankIn);
+      bankOut += parseAmount(row.bankOut);
+    }
+
+    const closeCash = openCash + cashIn - cashOut;
+    const closeBank = openBank + bankIn - bankOut;
+    const actualCash = parseAmount(currentState.actual?.cash);
+    const actualBank = parseAmount(currentState.actual?.bank);
+
+    return {
+      openCash,
+      openBank,
+      totalOpen: openCash + openBank,
+      cashIn,
+      cashOut,
+      totalIn: cashIn + bankIn,
+      bankIn,
+      bankOut,
+      totalOut: cashOut + bankOut,
+      closeCash,
+      closeBank,
+      totalClose: closeCash + closeBank,
+      actualCash,
+      actualBank,
+      totalActual: actualCash + actualBank,
+      diffCash: actualCash - closeCash,
+      diffBank: actualBank - closeBank,
+      diffTotal: actualCash + actualBank - (closeCash + closeBank)
+    };
+  }
+
   function loadState() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -206,6 +248,21 @@
     } catch {
       return defaultState();
     }
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+      CURRENCIES,
+      parseAmount,
+      formatAmount,
+      normalizeState,
+      sampleVndState,
+      computeTotals
+    };
+  }
+
+  if (typeof document === "undefined") {
+    return;
   }
 
   let state = loadState();
@@ -274,54 +331,37 @@
   }
 
   function recalculate() {
-    const openCash = parseAmount(state.opening.cash);
-    const openBank = parseAmount(state.opening.bank);
-    let cashIn = 0;
-    let cashOut = 0;
-    let bankIn = 0;
-    let bankOut = 0;
-
-    for (const row of state.entries) {
-      cashIn += parseAmount(row.cashIn);
-      cashOut += parseAmount(row.cashOut);
-      bankIn += parseAmount(row.bankIn);
-      bankOut += parseAmount(row.bankOut);
-    }
-
-    const closeCash = openCash + cashIn - cashOut;
-    const closeBank = openBank + bankIn - bankOut;
-    const actualCash = parseAmount(state.actual.cash);
-    const actualBank = parseAmount(state.actual.bank);
+    const t = computeTotals(state);
     const fmt = (n) => formatAmount(n, state.currency);
 
-    document.getElementById("totalCashIn").textContent = fmt(cashIn);
-    document.getElementById("totalCashOut").textContent = fmt(cashOut);
-    document.getElementById("totalBankIn").textContent = fmt(bankIn);
-    document.getElementById("totalBankOut").textContent = fmt(bankOut);
-    document.getElementById("cashClosing").textContent = fmt(closeCash);
-    document.getElementById("bankClosing").textContent = fmt(closeBank);
+    document.getElementById("totalCashIn").textContent = fmt(t.cashIn);
+    document.getElementById("totalCashOut").textContent = fmt(t.cashOut);
+    document.getElementById("totalBankIn").textContent = fmt(t.bankIn);
+    document.getElementById("totalBankOut").textContent = fmt(t.bankOut);
+    document.getElementById("cashClosing").textContent = fmt(t.closeCash);
+    document.getElementById("bankClosing").textContent = fmt(t.closeBank);
 
-    document.getElementById("sumCashOpen").textContent = fmt(openCash);
-    document.getElementById("sumBankOpen").textContent = fmt(openBank);
-    document.getElementById("sumTotalOpen").textContent = fmt(openCash + openBank);
+    document.getElementById("sumCashOpen").textContent = fmt(t.openCash);
+    document.getElementById("sumBankOpen").textContent = fmt(t.openBank);
+    document.getElementById("sumTotalOpen").textContent = fmt(t.totalOpen);
 
-    document.getElementById("sumCashIn").textContent = fmt(cashIn);
-    document.getElementById("sumBankIn").textContent = fmt(bankIn);
-    document.getElementById("sumTotalIn").textContent = fmt(cashIn + bankIn);
+    document.getElementById("sumCashIn").textContent = fmt(t.cashIn);
+    document.getElementById("sumBankIn").textContent = fmt(t.bankIn);
+    document.getElementById("sumTotalIn").textContent = fmt(t.totalIn);
 
-    document.getElementById("sumCashOut").textContent = fmt(cashOut);
-    document.getElementById("sumBankOut").textContent = fmt(bankOut);
-    document.getElementById("sumTotalOut").textContent = fmt(cashOut + bankOut);
+    document.getElementById("sumCashOut").textContent = fmt(t.cashOut);
+    document.getElementById("sumBankOut").textContent = fmt(t.bankOut);
+    document.getElementById("sumTotalOut").textContent = fmt(t.totalOut);
 
-    document.getElementById("sumCashClose").textContent = fmt(closeCash);
-    document.getElementById("sumBankClose").textContent = fmt(closeBank);
-    document.getElementById("sumTotalClose").textContent = fmt(closeCash + closeBank);
+    document.getElementById("sumCashClose").textContent = fmt(t.closeCash);
+    document.getElementById("sumBankClose").textContent = fmt(t.closeBank);
+    document.getElementById("sumTotalClose").textContent = fmt(t.totalClose);
 
-    document.getElementById("sumTotalActual").textContent = fmt(actualCash + actualBank);
+    document.getElementById("sumTotalActual").textContent = fmt(t.totalActual);
 
-    setDiffCell("diffCash", actualCash - closeCash);
-    setDiffCell("diffBank", actualBank - closeBank);
-    setDiffCell("diffTotal", actualCash + actualBank - (closeCash + closeBank));
+    setDiffCell("diffCash", t.diffCash);
+    setDiffCell("diffBank", t.diffBank);
+    setDiffCell("diffTotal", t.diffTotal);
   }
 
   function createInputCell(rowIndex, field, value, isNum) {
