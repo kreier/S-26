@@ -1,4 +1,8 @@
 # S-26
+
+![GitHub License](https://img.shields.io/github/license/kreier/S-26)
+![GitHub Release](https://img.shields.io/github/v/release/kreier/S-26)
+
 Recreate the Accounts Sheet to automate the creation.
 
 > **Status:** 2-page static HTML recreation matching the `S-26-VT 9/25` layout (`index.html`, `styles.css`, `app.js`). Open `index.html` directly in any browser or host on GitHub Pages.
